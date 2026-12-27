@@ -16,7 +16,7 @@ Når ordet er løst, får barnet et diplom, som receptionen kan stemple.
 
 Åbn `content.js`, find opgaven, ret teksten på alle fire sprog, og ret `VERSION` i `sw.js`.
 I quizzer er **det første svar altid det rigtige**. Appen blander dem selv.
-En tæl-opgave kan få ét rigtigt svar med `answer: 6`.
+En tæl-opgave (`number`) skal have et facit, fx `answer:6`. Står der `answer:null`, er opgaven skjult, til du skriver tallet.
 
 ## Personalekode
 

@@ -1,6 +1,6 @@
 /* Norrönas skattejagt: gør at appen virker uden internet ude på havet.
    Ret VERSION, hver gang index.html eller content.js er ændret. */
-const VERSION = "skattejagt-6.0.0";
+const VERSION = "skattejagt-6.1.0";
 const FILES = [
   "./", "index.html", "content.js", "manifest.webmanifest",
   "icons/logo.png", "icons/icon-192.png",
