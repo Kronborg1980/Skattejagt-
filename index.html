@@ -61,7 +61,7 @@ nav a.on span{background:var(--sun)}
 .btn.plain{background:none;color:var(--navy);text-decoration:underline;text-underline-offset:4px;min-height:48px;font-size:15px}
 .btn.danger{background:#B3261E}
 .btn input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;font-size:0}
-.btn:focus-within{outline:3px solid var(--orange);outline-offset:2px}
+label.btn:focus-within{outline:3px solid var(--orange);outline-offset:2px}
 
 /* ---------- Skibet ---------- */
 .above{background:var(--sky);position:relative;overflow:hidden}
@@ -331,6 +331,8 @@ function load(){
   if(!s){var o=JSON.parse(localStorage.getItem('norrona-hunt-v5')||'null');if(o){if(H.ui[o.lang])S.lang=o.lang;S.name=o.name||''}}
  }catch(e){memOnly=true}
 }
+/* fjern gamle tal, der blev godtaget, før opgaven fik facit */
+function clean(){for(var k in S.done){var t=ALL[k];if(t&&t.type==='number'&&+S.done[k].a!==t.answer)delete S.done[k]}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){memOnly=true}}
 function guess(){var l=(navigator.languages||[navigator.language||'en']);for(var i=0;i<l.length;i++){var c=l[i].slice(0,2).toLowerCase();if(H.ui[c])return c}return 'en'}
 function U(){return H.ui[S.lang]||H.ui.en}
@@ -349,7 +351,7 @@ function shrink(file){return new Promise(function(ok,no){var u=URL.createObjectU
 
 /* ===== Opslag ===== */
 var ALL={},CH={};
-H.decks.concat(H.shore).forEach(function(c){c.isDeck=!!c.deck;CH[c.id]=c;c.tasks.forEach(function(t){t.ch=c;ALL[t.id]=t})});
+H.decks.concat(H.shore).forEach(function(c){c.isDeck=!!c.deck;CH[c.id]=c;/* en tæl-opgave uden facit vises ikke */c.tasks=c.tasks.filter(function(t){return t.type!=='number'||t.answer!=null});c.tasks.forEach(function(t){t.ch=c;ALL[t.id]=t})});
 function nDone(c){return c.tasks.filter(function(t){return S.done[t.id]}).length}
 function flagsUp(){return H.decks.filter(function(d){return S.flags[d.id]}).length}
 function miles(){var n=0;for(var k in S.done)if(ALL[k])n+=C.milesTask+(S.done[k].ph?C.milesPhoto:0);return n}
@@ -397,7 +399,7 @@ function vShore(){
 function vChapter(c){
  var u=U(),w=won(c),base='#/'+(c.isDeck?'deck':'place')+'/'+c.id+'/';
  var h='<div class="band"><a class="backB" href="#/'+(c.isDeck?'ship':'shore')+'" data-back>'+ic('back')+esc(u.nav[c.isDeck?0:1])+'</a><div class="bandIn"><div><h1 tabindex="-1"'+(c.isDeck?'':' class="word"')+'>'+esc(c.isDeck?u.deck+' '+c.deck:T(c.name))+'</h1><p>'+esc(T(c.isDeck?c.place:c.sub))+'</p></div>'+(c.isDeck?(w?flag(c.letter):'<span class="noflag" aria-hidden="true">?</span>'):'')+'</div><div class="stat">'+pips(c)+'<span>'+esc(status(c))+'</span></div></div><ul class="list" style="border-top:0">';
- c.tasks.forEach(function(t){var d=S.done[t.id],x=t[S.lang],a=d?answer(t):'';h+='<li><a class="item" href="'+base+t.id+'"><span class="mark'+(d?' ok':'')+'">'+ic(d?'check':t.type==='photo'?'camera':t.type)+'</span><span class="txt"><b>'+esc(x.t)+'</b><small>'+esc(a||T(t.place))+'</small>'+(t.adult&&!d?'<span class="warn">'+ic('adult')+esc(u.adult)+'</span>':'')+'</span>'+(d?'<span class="vh">'+esc(u.done)+'</span>':'')+'<span style="color:var(--muted)">'+ic('go')+'</span></a></li>'});
+ c.tasks.forEach(function(t){var d=S.done[t.id],x=t[S.lang],a=d?answer(t):'';h+='<li><a class="item" href="'+base+t.id+'"><span class="mark'+(d?' ok':'')+'">'+ic(d?'check':t.type==='photo'?'camera':t.type==='sum'?'number':t.type)+'</span><span class="txt"><b>'+esc(x.t)+'</b><small>'+esc(a||T(t.place))+'</small>'+(t.adult&&!d?'<span class="warn">'+ic('adult')+esc(u.adult)+'</span>':'')+'</span>'+(d?'<span class="vh">'+esc(u.done)+'</span>':'')+'<span style="color:var(--muted)">'+ic('go')+'</span></a></li>'});
  return h+'</ul>';
 }
 
@@ -475,7 +477,7 @@ function taskSheet(t,fresh){
  var h=head(whereIs(t))+'<h2>'+esc(x.t)+'</h2>';
  if(d){
   var a=answer(t);
-  if(fresh)h+='<p class="won">'+ic('check')+esc(t.type==='quiz'||t.answer!=null?u.right:u.good)+'<span class="mi">+'+(C.milesTask+(d.ph?C.milesPhoto:0))+' '+esc(u.miles)+'</span></p>';
+  if(fresh)h+='<p class="won">'+ic('check')+esc(t.type==='quiz'||t.type==='number'||t.type==='sum'?u.right:t.type==='text'?u.logged:u.good)+'<span class="mi">+'+(C.milesTask+(d.ph?C.milesPhoto:0))+' '+esc(u.miles)+'</span></p>';
   if(fresh==='flag')h+='<div class="hoist">'+flag(c.letter)+esc(fill(u.flagToast,{l:c.letter}))+'</div>';
   if(fresh==='stamp')h+='<div class="hoist">'+ic('pass')+esc(u.stampToast)+'</div>';
   if(!fresh)h+='<p class="d">'+esc(x.d)+'</p>';
@@ -492,9 +494,9 @@ function taskSheet(t,fresh){
  h+='<p class="d">'+esc(x.d)+'</p>'+(t.adult?'<p class="warn">'+ic('adult')+esc(u.adult)+'</p>':'')+'<div class="act">';
  if(t.type==='quiz'){order(t).forEach(function(i){h+='<button class="opt" data-opt="'+i+'">'+esc(x.o[i])+'</button>'});h+='<p class="msg" role="status"></p>'}
  else if(t.type==='photo')h+=photoBtn(u.takePhoto,'sun')+'<p class="msg" role="status"></p>';
- else if(t.type==='spot')h+='<button class="btn sun" data-do="spot">'+ic('check')+esc(u.foundBtn)+'</button>';
+ else if(t.type==='spot')h+='<button class="btn sun" data-do="spot">'+ic('check')+esc(x.b||u.foundBtn)+'</button>';
  else if(t.type==='lookout')h+='<div class="lookout"><svg class="ring" viewBox="0 0 210 210" aria-hidden="true"><circle cx="105" cy="105" r="92" fill="#CFE0E9"/><path fill="#083E63" d="M14 118q11-7 23 0t23 0 23 0 23 0 23 0 23 0 23 0 21 0A92 92 0 0 1 14 118z"/><circle cx="105" cy="105" r="97" fill="none" stroke="#C5D4DC" stroke-width="8"/><circle id="arc" cx="105" cy="105" r="97" fill="none" stroke="#FFB42B" stroke-width="8" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" transform="rotate(-90 105 105)"/></svg><output id="sec">'+C.lookoutSeconds+'</output></div><button class="btn sun" data-do="look">'+ic('lookout')+esc(u.lookStart)+'</button>';
- else h+='<form data-form><label class="vh" for="fld">'+esc(x.p)+'</label><input class="fld" id="fld" name="a" autocomplete="off" maxlength="80" '+(t.type==='number'?'inputmode="numeric" pattern="[0-9]*"':'type="text"')+' placeholder="'+esc(x.p)+'"><p class="msg" role="status" style="margin:8px 0"></p><button class="btn sun">'+esc(u.save)+'</button></form>';
+ else h+='<form data-form>'+(t.type==='sum'?'<label class="vh" for="room">'+esc(u.roomNo)+'</label><input class="fld" id="room" name="room" inputmode="numeric" autocomplete="off" maxlength="5" style="margin-bottom:10px" placeholder="'+esc(u.roomNo)+'">':'')+'<label class="vh" for="fld">'+esc(x.p)+'</label><input class="fld" id="fld" name="a" autocomplete="off" maxlength="80" '+(t.type!=='text'?'inputmode="numeric" pattern="[0-9]*"':'type="text"')+' placeholder="'+esc(x.p)+'"><p class="msg" role="status" style="margin:8px 0"></p><button class="btn sun">'+esc(u.save)+'</button></form>';
  openSheet(h+'</div>');
 }
 function next(t){var l=t.ch.tasks,i=l.indexOf(t);for(var k=1;k<l.length;k++){var n=l[(i+k)%l.length];if(!S.done[n.id])return n}return null}
@@ -585,7 +587,15 @@ document.addEventListener('click',function(e){
 document.addEventListener('submit',function(e){e.preventDefault()});
 function submitForm(f){
  var u=U();
- if('form' in f.dataset){var t=curTask,v=$('input',f).value.trim();if(t.type==='number')v=v.replace(/\D/g,'');if(!v){$('.msg',f).textContent=u.needAnswer;$('input',f).focus();return}if(t.answer!=null&&+v!==t.answer){wrong(null,u.wrongNum);return}document.activeElement.blur();solve(t,v)}
+ if('form' in f.dataset){var t=curTask,q=$('#fld',f),v=q.value.trim();
+  if(t.type==='text'){if(!/\p{L}{2}/u.test(v)){$('.msg',f).textContent=u.needAnswer;q.focus();return}}
+  else{
+   if(!/^\d+$/.test(v)){$('.msg',f).textContent=u.needAnswer;q.focus();return}
+   if(t.type==='sum'){var rm=$('#room',f).value.replace(/\D/g,'');if(!rm){$('.msg',f).textContent=u.needAnswer;$('#room',f).focus();return}
+    if(rm.split('').reduce(function(a,b){return a+ +b},0)!==+v){wrong(null,u.wrongSum);return}}
+   else if(+v!==t.answer){wrong(null,+v<t.answer?u.more:u.fewer);return}
+  }
+  document.activeElement.blur();solve(t,v)}
  if('name' in f.dataset){S.name=$('input',f).value.trim();save();render(true);if(!$('#welcome').hidden){document.activeElement.blur();if(S.rules)endWelcome();else welcome(2)}else closeSheet()}
  if('staff' in f.dataset){if($('input',f).value.trim()===C.staffCode){S.stamped=Date.now();save();tone([330,220],.08);closeSheet();render(true);toast(u.staffDone)}else $('.msg',f).textContent=u.staffErr}
 }
@@ -609,10 +619,14 @@ function share(){
 }
 
 /* ===== Start ===== */
-try{history.scrollRestoration='manual';history.replaceState({i:0},'')}catch(e){noHist=true}load();var first=!S.lang;if(first)S.lang=guess();
+try{history.scrollRestoration='manual';history.replaceState({i:0},'')}catch(e){noHist=true}load();clean();var first=!S.lang;if(first)S.lang=guess();
 render();
 if(first||(!S.name&&!S.rules))welcome(first?0:1);else if(!S.rules)welcome(2);
-if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(function(){});
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){
+ var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').catch(function(){});
+ /* ny udgave hentet: vis den, når barnet ikke er midt i en opgave */
+ navigator.serviceWorker.addEventListener('controllerchange',function(){if(!had)return;var w=setInterval(function(){if(!sheet.open&&$('#welcome').hidden){clearInterval(w);location.reload()}},500)});
+}
 })();
 </script>
 </body>
